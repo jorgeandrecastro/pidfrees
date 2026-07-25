@@ -5,6 +5,19 @@ Tous les changements notables de ce projet sont documentés dans ce fichier.
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 et ce projet adhère à [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-07-25
+
+### Added
+- Support du terme de feedforward pour compenser des perturbations connues
+- Nouveaux helpers d'API pour gérer les réglages à chaud : `set_feedforward`, `get_feedforward`, `clear_feedforward`, `get_integral`, `set_integral`, ainsi que les getters de gains et de limites
+
+### Changed
+- Amélioration de la stabilité du contrôleur lors des transitions, des saturations et des perturbations variables
+- Documentation mise à jour avec les nouvelles possibilités de configuration et d'utilisation
+
+### Fixed
+- Renforcement du comportement anti-windup et de la gestion du premier appel pour éviter les réactions brusques
+
 ## [0.2.1] - 2026-04-27
 
 ### Added

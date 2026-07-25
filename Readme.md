@@ -16,6 +16,7 @@ Pidfrees fournit une logique de contrôle robuste tout en restant strictement Op
 
 - **Précision Adaptative** : Choisissez entre `f64` pour une haute précision (Cloud/PC) ou `f32` pour une performance éclair sur les microcontrôleurs
 - **Tuning Dynamique** : Mettez à jour Kp, Ki, Kd et le Setpoint à l'exécution sans réinitialiser le contrôleur
+- **Feedforward Explicite** : Compensez des perturbations connues à l'aide d'un terme de feedforward configurable à chaud
 - **Native no_std** : Construit pour les environnements bare-metal (Embassy, RTIC, noyaux personnalisés)
 - **Robustesse Garantie** : Protection anti-windup native et dérivée basée sur la mesure (PV) pour éviter les "derivative kicks"
 - **Zéro Surcharge** : Abstraction zéro-coût, pas d'overhead binaire indépendamment de la précision choisie
@@ -27,14 +28,14 @@ Pidfrees fournit une logique de contrôle robuste tout en restant strictement Op
 
 ```toml
 [dependencies]
-pidfrees = "0.2.1"
+pidfrees = "0.3.0"
 ```
 
 ### Ultra-Rapide (f32 pour RP2040 / Pico / ESP32)
 
 ```toml
 [dependencies]
-pidfrees = { version = "0.2.1", features = ["f32"] }
+pidfrees = { version = "0.3.0", features = ["f32"] }
 ```
 
 ## 💡 Démarrage Rapide
@@ -52,6 +53,12 @@ let power = pid.update(45.0, 0.1);
 pid.set_kp(1.5);
 pid.set_target(60.0);
 ```
+
+### ✨ Nouveautés de la version 0.3.0
+
+- Ajout d'un terme de feedforward pour compenser des perturbations connues et accélérer la convergence
+- Nouveaux helpers d'API pour lire et ajuster l'état du contrôleur sans repartir de zéro
+- Amélioration de la stabilité et de la robustesse lors des transitions et des saturations
 
 ### 🎮 Exemple Avancé : Planification des Gains
 

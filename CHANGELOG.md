@@ -1,54 +1,54 @@
 # Changelog
 
-Tous les changements notables de ce projet sont documentés dans ce fichier.
+All notable changes to this project are documented in this file.
 
-Le format est basé sur [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-et ce projet adhère à [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.3.0] - 2026-07-25
 
 ### Added
-- Support du terme de feedforward pour compenser des perturbations connues
-- Nouveaux helpers d'API pour gérer les réglages à chaud : `set_feedforward`, `get_feedforward`, `clear_feedforward`, `get_integral`, `set_integral`, ainsi que les getters de gains et de limites
+- Added support for a feedforward term to compensate for known disturbances
+- Added API helpers for hot configuration: `set_feedforward`, `get_feedforward`, `clear_feedforward`, `get_integral`, `set_integral`, as well as gain and limit getters
 
 ### Changed
-- Amélioration de la stabilité du contrôleur lors des transitions, des saturations et des perturbations variables
-- Documentation mise à jour avec les nouvelles possibilités de configuration et d'utilisation
+- Improved controller stability during transitions, saturation, and variable disturbances
+- Updated documentation with the new configuration and usage options
 
 ### Fixed
-- Renforcement du comportement anti-windup et de la gestion du premier appel pour éviter les réactions brusques
+- Strengthened anti-windup behavior and first-call handling to prevent abrupt reactions
 
 ## [0.2.1] - 2026-04-27
 
 ### Added
-- Amélioration de la documentation et du style du README
+- Improved the documentation and README style
 
 ## [0.2.0] - 2026-XX-XX
 
 ### Added
-- **Safety**: Protection complète avec `#![forbid(unsafe_code)]`
-- **Performance**: Optimisation agressive avec `opt-level = 3`
-- **Tuning Dynamique** ✨: Mise à jour de Kp, Ki, Kd et du Setpoint à l'exécution sans réinitialisation
+- **Safety**: Complete protection with `#![forbid(unsafe_code)]`
+- **Performance**: Aggressive optimization with `opt-level = 3`
+- **Dynamic Tuning** ✨: Update Kp, Ki, Kd, and the setpoint at runtime without resetting the controller
 
 ### Changed
-- Compilation optimisée pour la vitesse maximale
+- Optimized compilation for maximum speed
 
 ## [0.1.5] - 2026-XX-XX
 
 ### Fixed
-- **Anti-Derivative Kick**: Ajout du flag `first_run` pour éviter les pics de sortie au premier appel `update()`
-- Le contrôleur initialise maintenant `last_measurement` avec la première valeur observée
-- Démarrage très lisse pour les moteurs et actionneurs
+- **Anti-Derivative Kick**: Added the `first_run` flag to prevent output spikes on the first `update()` call
+- The controller now initializes `last_measurement` with the first observed value
+- Very smooth startup for motors and actuators
 
 ### Added
-- Support natif de `no_std` pour environnements bare-metal
-- Robustesse native anti-windup
+- Native `no_std` support for bare-metal environments
+- Built-in anti-windup robustness
 
 ## [0.1.4] - 2026-XX-XX
 
 ### Added
-- Feature `f32` pour une performance éclair sur les microcontrôleurs (RP2040, Pico, ESP32)
+- `f32` feature for lightning-fast performance on microcontrollers (RP2040, Pico, ESP32)
 
-## Versions Antérieures
+## Previous Versions
 
-- **0.1.3** et antérieures: Voir l'historique Git pour les détails
+- **0.1.3** and earlier: See the Git history for details

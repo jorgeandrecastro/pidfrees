@@ -1,8 +1,4 @@
 // Copyright (C) 2026 Jorge Andre Castro
-// This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 2 or the License, or
-// (at your option) any later version.
 #![no_std] // We use no_std to ensure our library can be used in embedded environments without the Rust standard library.
 #![forbid(unsafe_code)]
 //! A robust PID controller implementation with Anti-Windup and Derivative filtering.
@@ -203,11 +199,11 @@ mod tests {
     #[test]
     fn test_dynamic_tuning() {
       let mut pid = PidController::new(1.0, 0.0, 0.0, 100.0, -100.0, 100.0);
-      let out1 = pid.update(50.0, 0.1); // Erreur 50, Kp 1.0 -> Out 50
+      let out1 = pid.update(50.0, 0.1); // Error 50, Kp 1.0 -> output 50
       assert_eq!(out1, 50.0);
 
-      pid.set_kp(2.0); // On double le gain
-      let out2 = pid.update(50.0, 0.1); // Erreur 50, Kp 2.0 -> Out 100
+      pid.set_kp(2.0); // Double the gain
+      let out2 = pid.update(50.0, 0.1); // Error 50, Kp 2.0 -> output 100
       assert_eq!(out2, 100.0);
 }
 
@@ -215,11 +211,11 @@ mod tests {
     fn test_feedforward_basic() {
         let mut pid = PidController::new(1.0, 0.0, 0.0, 0.0, -100.0, 100.0);
         
-        // Sans feedforward
+        // Without feedforward
         let out1 = pid.update(10.0, 0.1);
         assert_eq!(out1, -10.0);  // Kp * error = 1.0 * (0 - 10)
         
-        // Avec feedforward
+        // With feedforward
         pid.set_feedforward(5.0);
         let out2 = pid.update(10.0, 0.1);
         assert_eq!(out2, -5.0);   // (Kp * error) + feedforward = -10 + 5
@@ -235,30 +231,30 @@ mod tests {
     fn test_feedforward_clamping() {
         let mut pid = PidController::new(1.0, 0.0, 0.0, 0.0, -10.0, 10.0);
         
-        // Feedforward dépasse la limite max
+        // Feedforward exceeds the maximum limit
         pid.set_feedforward(20.0);
         let out = pid.update(0.0, 0.1);
-        assert_eq!(out, 10.0);  // Clampé à max
+        assert_eq!(out, 10.0);  // Clamped to the maximum
         
-        // Feedforward dépasse la limite min
+        // Feedforward exceeds the minimum limit
         pid.set_feedforward(-20.0);
         let out = pid.update(0.0, 0.1);
-        assert_eq!(out, -10.0);  // Clampé à min
+        assert_eq!(out, -10.0);  // Clamped to the minimum
     }
 
     #[test]
     fn test_feedforward_anti_windup() {
         let mut pid = PidController::new(1.0, 10.0, 0.0, 100.0, -10.0, 10.0);
         
-        // Feedforward sature la sortie
+        // Feedforward saturates the output
         pid.set_feedforward(10.0);
         
-        // L'intégral ne peut pas s'accumuler à cause de la saturation
+        // The integral cannot accumulate because of saturation
         for _ in 0..10 {
             pid.update(0.0, 0.1);
         }
         
-        // Intégral clampé à la limite
+        // Integral clamped to the limit
         assert!(pid.get_integral() <= 10.0);
         assert!(pid.get_integral() >= -10.0);
     }
@@ -267,7 +263,7 @@ mod tests {
     fn test_feedforward_dynamic_update() {
         let mut pid = PidController::new(1.0, 1.0, 0.0, 50.0, -100.0, 100.0);
         
-        // Simulation d'une perturbation variable (comme le vent)
+        // Simulate a variable disturbance (such as wind)
         let perturbations = [5.0, -3.0, 7.0, -2.0, 4.0];
         
         for (i, &ff) in perturbations.iter().enumerate() {
@@ -275,10 +271,10 @@ mod tests {
             let measurement = 40.0 + (i as Float) * 2.0;
             let output = pid.update(measurement, 0.1);
             
-            // La sortie inclut le feedforward
+            // The output includes feedforward
             assert!(output >= -100.0 && output <= 100.0);
             
-            // Vérifier que le feedforward est bien stocké
+            // Verify that the feedforward value is stored correctly
             assert_eq!(pid.get_feedforward(), ff);
         }
     }
@@ -287,12 +283,12 @@ mod tests {
     fn test_feedforward_with_zero_gains() {
         let mut pid = PidController::new(0.0, 0.0, 0.0, 50.0, -100.0, 100.0);
         
-        // Seul le feedforward produit une sortie
+        // Only feedforward produces an output
         pid.set_feedforward(25.0);
         let out = pid.update(50.0, 0.1);
-        assert_eq!(out, 25.0);  // Output = feedforward seulement
+        assert_eq!(out, 25.0);  // Output = feedforward only
         
-        // Sans feedforward, sortie nulle
+        // Without feedforward, the output is zero
         pid.clear_feedforward();
         let out = pid.update(50.0, 0.1);
         assert_eq!(out, 0.0);
@@ -304,7 +300,7 @@ mod tests {
         let mut system_value = 0.0;
         let dt = 0.1;
         
-        // Avec feedforward constant pour compenser une charge
+        // Use constant feedforward to compensate for a load
         pid.set_feedforward(10.0);
         
         for _ in 0..50 {
@@ -312,7 +308,7 @@ mod tests {
             system_value += (power * 0.1) - (system_value * 0.05);
         }
         
-        // Le système devrait converger plus vite avec le feedforward
+        // The system should converge faster with feedforward
         assert!((100.0 - system_value).abs() < 5.0);
         println!("Feedforward test final value: {}", system_value);
     }

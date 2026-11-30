@@ -1,9 +1,9 @@
 [package]
 name = "pidfrees"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 authors = ["Jorge Andre Castro <georgeandrec@gmail.com>"]
-license = "GPL-2.0-or-later"
+license = "MIT OR Apache-2.0"
 description = "A robust PID controller implementation for no_std environments, protected by GPL."
 repository = "https://github.com/jorgeandrecastro/pidfrees" 
 documentation = "https://docs.rs/pidfrees"
@@ -20,6 +20,6 @@ strip = true        # Removes all debug symbols (makes reverse engineering impos
 
 
 [features]
-# Par défaut, on ne change rien pour ne pas casser l'existant
+# By default, keep the current behavior to avoid breaking existing users
 default = [] 
-f32 = [] # L'option magique pour le RP2350
+f32 = [] # The magic option for the RP2350

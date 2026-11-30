@@ -1,98 +1,104 @@
 [![Docs.rs](https://docs.rs/pidfrees/badge.svg)](https://docs.rs/pidfrees/)
 [![Crates.io](https://img.shields.io/crates/v/pidfrees.svg)](https://crates.io/crates/pidfrees)
-[![License: GPL-2.0-or-later](https://img.shields.io/badge/License-GPL--2.0--or--later-blue.svg)](LICENSE)
-
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20or%20Apache--2.0-blue.svg)](https://opensource.org/licenses/MIT)
 # Pidfrees
 
-Un contrôleur PID **robuste**, **haute performance** et **sécurisé** pour Rust (std & no_std).
+A **robust**, **high-performance**, and **secure** PID controller for Rust (std & no_std).
 
-Optimisé pour les systèmes embarqués comme **RP2040** (Pico), **Pico 2**, **STM32** et **ESP32**.
+Optimized for embedded systems such as the **RP2040** (Pico), **Pico 2**, **STM32**, and **ESP32**.
 
-## 🛡️ La Mission
+## 🛡️ Mission
 
-Pidfrees fournit une logique de contrôle robuste tout en restant strictement Open Source. Cette crate utilise la licence **GPL-2.0-or-later** pour assurer que les algorithmes de contrôle essentiels restent un bien commun et ne soient jamais privatisés.
+Pidfrees provides robust control logic while remaining strictly open source. This crate uses the **GPL-2.0-or-later** license to ensure that essential control algorithms remain a shared resource and are never privatized.
 
-## ✨ Caractéristiques Principales
+## ✨ Key Features
 
-- **Précision Adaptative** : Choisissez entre `f64` pour une haute précision (Cloud/PC) ou `f32` pour une performance éclair sur les microcontrôleurs
-- **Tuning Dynamique** : Mettez à jour Kp, Ki, Kd et le Setpoint à l'exécution sans réinitialiser le contrôleur
-- **Feedforward Explicite** : Compensez des perturbations connues à l'aide d'un terme de feedforward configurable à chaud
-- **Native no_std** : Construit pour les environnements bare-metal (Embassy, RTIC, noyaux personnalisés)
-- **Robustesse Garantie** : Protection anti-windup native et dérivée basée sur la mesure (PV) pour éviter les "derivative kicks"
-- **Zéro Surcharge** : Abstraction zéro-coût, pas d'overhead binaire indépendamment de la précision choisie
-- **Sécurité Totale** : `#![forbid(unsafe_code)]` pour une confiance absolue
+- **Adaptive Precision**: Choose `f64` for high precision (cloud/PC) or `f32` for lightning-fast performance on microcontrollers
+- **Dynamic Tuning**: Update Kp, Ki, Kd, and the setpoint at runtime without resetting the controller
+- **Explicit Feedforward**: Compensate for known disturbances using a hot-configurable feedforward term
+- **Native no_std**: Built for bare-metal environments (Embassy, RTIC, custom kernels)
+- **Guaranteed Robustness**: Built-in anti-windup protection and measurement-based derivative (PV) to prevent "derivative kicks"
+- **Zero Overhead**: Zero-cost abstraction, with no binary overhead regardless of the chosen precision
+- **Complete Safety**: `#![forbid(unsafe_code)]` for absolute confidence
 
 ## 📦 Installation
 
-### Standard (f64 par défaut)
+### Standard (f64 by default)
 
 ```toml
 [dependencies]
-pidfrees = "0.3.0"
+pidfrees = "0.4"
 ```
 
-### Ultra-Rapide (f32 pour RP2040 / Pico / ESP32)
+### Ultra-Fast (f32 for RP2040 / Pico / ESP32)
 
 ```toml
 [dependencies]
-pidfrees = { version = "0.3.0", features = ["f32"] }
+pidfrees = { version = "0.4", features = ["f32"] }
 ```
 
-## 💡 Démarrage Rapide
+## 💡 Quick Start
 
 ```rust
 use pidfrees::PidController;
 
-// 1. Initialisation : Kp, Ki, Kd, Cible, Min_Sortie, Max_Sortie
+// 1. Initialize: Kp, Ki, Kd, target, min_output, max_output
 let mut pid = PidController::new(2.0, 0.5, 0.1, 50.0, 0.0, 100.0);
 
-// 2. Calculer la sortie
+// 2. Calculate the output
 let power = pid.update(45.0, 0.1);
 
-// 3. Tuning Dynamique - Changez les gains à la volée
+// 3. Dynamic tuning - change the gains on the fly
 pid.set_kp(1.5);
 pid.set_target(60.0);
 ```
 
-### ✨ Nouveautés de la version 0.3.0
+### ✨ What's New in Version 0.3.0
 
-- Ajout d'un terme de feedforward pour compenser des perturbations connues et accélérer la convergence
-- Nouveaux helpers d'API pour lire et ajuster l'état du contrôleur sans repartir de zéro
-- Amélioration de la stabilité et de la robustesse lors des transitions et des saturations
+- Added a feedforward term to compensate for known disturbances and speed up convergence
+- Added API helpers to read and adjust the controller state without starting from scratch
+- Improved stability and robustness during transitions and saturation
 
-### 🎮 Exemple Avancé : Planification des Gains
+### 🎮 Advanced Example: Gain Scheduling
 
 ```rust
-// Si votre robot porte une charge lourde, ajustez dynamiquement les gains
+// If your robot is carrying a heavy load, adjust the gains dynamically
 if robot.is_carrying_load() {
-    pid.set_kp(3.5);  // Augmentez le gain proportionnel
-    pid.set_ki(0.8);  // Augmentez l'intégral pour compenser la gravité
+    pid.set_kp(3.5);  // Increase the proportional gain
+    pid.set_ki(0.8);  // Increase the integral gain to compensate for gravity
 } else {
-    pid.set_kp(2.0);  // Retour à la normale
+    pid.set_kp(2.0);  // Return to normal
     pid.set_ki(0.5);
 }
 ```
 
-## 📚 Documentation Complète
+## 📚 Full Documentation
 
-Consultez la [documentation officielle](https://docs.rs/pidfrees/) pour des exemples détaillés et une API complète.
+See the [official documentation](https://docs.rs/pidfrees/) for detailed examples and the complete API.
 
-## ⚖️ Licence
 
-Ce projet est licencié sous la **Licence Publique Générale GNU v2.0 ou ultérieure** ([GPL-2.0-or-later](LICENSE)).
+You are free to use this code, but any modification or improvement **MUST be shared** with the community. This is the contract of software freedom.
 
-Vous êtes libre d'utiliser ce code, mais toute modification ou amélioration **DOIT être partagée** avec la communauté. C'est le contrat de la liberté logicielle.
+## 📝 Changelog
 
-## 📝 Historique des Changements
+For the complete version history, see the [CHANGELOG](CHANGELOG.md).
 
-Pour voir l'historique complet des versions, consultez le [CHANGELOG](CHANGELOG.md).
 
-## 👨‍💻 Auteur
+### Why Pidfrees?
 
-Créé par **Jorge Andre Castro**
+In embedded systems, every CPU cycle and every byte of RAM counts. With the `f32` feature and dynamic tuning, pidfrees is one of the **lightest**, **most flexible**, and **safest** tools available for controlling your motors and sensors without compromising safety.
 
----
 
-### Pourquoi Pidfrees ?
+# 🛡️ License
 
-Dans les systèmes embarqués, chaque cycle CPU et chaque octet de RAM comptent. Avec la fonctionnalité `f32` et le tuning dynamique, pidfrees est l'un des outils les plus **légers**, **flexibles** et **sécurisés** disponibles pour contrôler vos moteurs et capteurs sans sacrifier la sécurité.
+Licensed under either of:
+
+    MIT license (http://opensource.org/licenses/MIT)
+
+    Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+
+at your option.
+
+## 🦅 About
+
+Developed by Jorge Andre Castro.

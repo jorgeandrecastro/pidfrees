@@ -4,20 +4,22 @@
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
 [![Docs.rs](https://docs.rs/pidfrees/badge.svg)](https://docs.rs/pidfrees/)
 
-A `no_std`, allocation-free PID controller for embedded Rust. Includes output
-saturation, anti-windup, derivative filtering, setpoint ramping, output
-slew-rate limiting, manual/automatic control, feedforward, and runtime tuning.
+A `no_std`, allocation-free PID controller for embedded Rust, with floating-point
+and checked fixed-point implementations.
 
 ## Features
 
 - `no_std`; no heap allocation and no unsafe code.
 - `f64` by default, or `f32` using a feature.
-- Derivative on measurement to avoid setpoint kick.
-- Optional first-order low-pass derivative filter.
-- Conditional integration or back-calculation anti-windup.
-- Output saturation and optional setpoint and output rate limits.
-- Manual/automatic modes with bumpless manual-to-automatic transfer where possible.
-- Feedforward, runtime gain tuning, and diagnostic snapshots.
+- Checked Q16.16 and Q32.32 fixed-point arithmetic and PID control.
+- Fixed-point output saturation, conditional anti-windup, and checked updates.
+- Target-side cycle-measurement helper using a caller-provided counter.
+- Floating-point controller:
+  - Derivative on measurement and optional first-order low-pass filtering.
+  - Conditional integration or back-calculation anti-windup.
+  - Output saturation and optional setpoint and output rate limits.
+  - Manual/automatic modes with bumpless transfer where possible.
+  - Feedforward, runtime gain tuning, and diagnostic snapshots.
 - Caller-supplied `dt`; no dependency on a hardware timer.
 
 ## Installation
@@ -26,21 +28,22 @@ Default `f64`:
 
 ```toml
 [dependencies]
-pidfrees = "0.6"
+pidfrees = "0.7"
 ```
 
 For `f32`:
 
 ```toml
 [dependencies]
-pidfrees = { version = "0.6", default-features = false, features = ["f32"] }
+pidfrees = { version = "0.7", default-features = false, features = ["f32"] }
 ```
 
-Enable exactly one of `f32` or `f64`.
+Enable exactly one of `f32` or `f64`. Fixed-point types are available with
+either feature selection.
 
 The examples below describe the current repository source.
 
-## Advanced example
+## Floating-point example
 
 ```rust
 use pidfrees::{AntiWindup, PidConfig, PidController};
@@ -103,12 +106,65 @@ The integral contribution is also bounded by the configured output limits.
 This is a pragmatic default; applications with unusual actuator bias or
 asymmetric integral authority may need a separately configurable integral limit.
 
-## Validation and error handling
+## Floating-point validation and error handling
 
 Construction validates gains, limits, filter parameters, and rate limits.
 Runtime methods reject non-finite values. `update` returns `PidError` for
 non-finite samples or invalid time steps; it does not silently substitute a
 zero control output.
+
+## Fixed-point formats
+
+| Type | Storage | Fraction bits | Approximate range | Resolution |
+|---|---:|---:|---:|---:|
+| `Q16_16` | `i32` | 16 | -32768 to 32767.99998 | 1/65536 |
+| `Q32_32` | `i64` | 32 | -2147483648 to 2147483647.9999999998 | 1/4294967296 |
+
+## Fixed-point PID
+
+```rust
+use pidfrees::{FixedPid, FixedPidConfig, FixedPidError, Q16_16};
+
+fn main() -> Result<(), FixedPidError> {
+    let config = FixedPidConfig::new(
+        Q16_16::from_num(2)?,
+        Q16_16::from_ratio(1, 2)?,
+        Q16_16::ZERO,
+        Q16_16::ZERO,
+        Q16_16::from_num(100)?,
+    )?;
+    let mut pid = FixedPid::new(config);
+    pid.set_target(Q16_16::from_num(30)?);
+    let dt = Q16_16::from_ratio(1, 100)?;
+    let output = pid.update(Q16_16::from_num(12)?, dt)?;
+    println!("Actuator command: {}", output.to_f64());
+    Ok(())
+}
+```
+
+Replace `Q16_16` with `Q32_32` for a wider integer range and more fractional
+precision. For checked arithmetic methods such as `checked_add`, bring the
+`Fixed` trait into scope.
+
+## Fixed-point overflow policy
+
+Arithmetic operations report `FixedError::Overflow` or
+`FixedError::DivisionByZero` rather than silently wrapping. `FixedPid::update`
+maps arithmetic failures to `FixedPidError::Arithmetic` and leaves dynamic
+controller state unchanged on failure.
+
+Output saturation is separate from arithmetic overflow. Multiplication and
+division truncate fractional results toward zero; include this quantization
+behavior in the controller's error budget.
+
+## Target-side measurements
+
+Use `pidfrees::benchmark::measure` with a counter callback supplied by the
+platform or HAL. See [`benches/riscv/README.md`](benches/riscv/README.md).
+The crate does not assume permission to access RISC-V `mcycle`.
+
+The `cargo bench --bench fixed_pid` command runs a fixed-point simulation; it
+does not currently measure execution time or processor cycles.
 
 ## Build and test
 
@@ -125,10 +181,10 @@ cargo fmt --all -- --check
 
 This crate implements the controller algorithm only. It does not provide
 hardware timers, actuator drivers, sensor filtering beyond the derivative
-filter, automatic gain tuning, or fixed-point arithmetic yet.
+filter, or automatic gain tuning.
 This is a control algorithm, not a safety-rated controller. Validate tuning,
-actuator limits, sensor failure handling, watchdog behavior, and plant
-response on the target system before deployment.
+numeric ranges, quantization, actuator limits, timing, sensor failure handling,
+watchdog behavior, and plant response on the target system before deployment.
 
 # 🛡️ License
 

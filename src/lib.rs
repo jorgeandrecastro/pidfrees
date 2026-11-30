@@ -2,27 +2,23 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-//! A deterministic, allocation-free PID controller for embedded systems.
+//! `no_std` PID controllers for embedded systems.
 //!
-//! Includes derivative filtering, setpoint ramping, output slew-rate limiting,
-//! feedforward, anti-windup, and bumpless manual/automatic transfer.
+//! Version 0.7 adds checked Q16.16 and Q32.32 fixed-point arithmetic.
+//! Arithmetic overflow is reported rather than silently wrapping.
 //!
-//! The application supplies the elapsed time (`dt`) in seconds.
-//!
-//! # Example
+//! # Fixed-point example
 //! ```
-//! use pidfrees::{AntiWindup, PidConfig, PidController};
-//!
-//! let config = PidConfig::new(2.0, 0.5, 0.1, 0.0, 100.0)
-//!     .with_derivative_filter(0.02)
-//!     .with_setpoint_rate_limit(5.0)
-//!     .with_output_slew_rate(20.0)
-//!     .with_anti_windup(AntiWindup::BackCalculation { gain: 2.0 });
-//!
-//! let mut pid = PidController::new(config).unwrap();
-//! pid.set_target(50.0).unwrap();
-//! let output = pid.update(10.0, 0.01).unwrap();
-//! assert!(output.is_finite());
+//! use pidfrees::{FixedPid, FixedPidConfig, Q16_16};
+//! let cfg = FixedPidConfig::new(
+//!     Q16_16::from_num(2).unwrap(), Q16_16::from_num(1).unwrap(),
+//!     Q16_16::ZERO, Q16_16::ZERO, Q16_16::from_num(100).unwrap(),
+//! ).unwrap();
+//! let mut pid = FixedPid::new(cfg);
+//! pid.set_target(Q16_16::from_num(25).unwrap());
+//! let dt = Q16_16::from_ratio(1, 100).unwrap();
+//! let output = pid.update(Q16_16::from_num(10).unwrap(), dt).unwrap();
+//! assert!(output <= Q16_16::from_num(100).unwrap());
 //! ```
 //!
 //! Select `f32` with `--no-default-features --features f32`.
@@ -30,19 +26,23 @@
 #[cfg(all(feature = "f32", feature = "f64"))]
 compile_error!("features `f32` and `f64` are mutually exclusive");
 #[cfg(not(any(feature = "f32", feature = "f64")))]
-compile_error!("enable exactly one numeric feature: `f32` or `f64`");
+compile_error!("enable exactly one floating-point feature: `f32` or `f64`");
 
-/// Numeric type used by the controller.
+/// Numeric type used by the floating-point controller.
 #[cfg(feature = "f32")]
 pub type Float = f32;
-/// Numeric type used by the controller.
+/// Numeric type used by the floating-point controller.
 #[cfg(feature = "f64")]
 pub type Float = f64;
 
 mod controller;
 mod error;
+mod fixed;
+mod fixed_controller;
+pub mod benchmark;
 
-pub use controller::{
-    AntiWindup, ControlMode, PidConfig, PidController, PidSnapshot,
-};
+
+pub use controller::{AntiWindup, ControlMode, PidConfig, PidController, PidSnapshot};
 pub use error::PidError;
+pub use fixed::{Fixed, FixedError, Q16_16, Q32_32};
+pub use fixed_controller::{FixedPid, FixedPidConfig, FixedPidError, FixedPidSnapshot};

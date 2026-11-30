@@ -1,4 +1,4 @@
-/// Errors returned by configuration and controller operations.
+/// Errors returned by the floating-point controller.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PidError {
     /// A supplied value was NaN or infinite.

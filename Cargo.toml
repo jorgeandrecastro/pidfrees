@@ -1,6 +1,6 @@
 [package]
 name = "pidfrees"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 description = "A no_std PID controller for embedded systems with anti-windup, derivative filtering, and feedforward"
 license = "MIT OR Apache-2.0"
@@ -21,6 +21,10 @@ path = "src/lib.rs"
 [[example]]
 name = "advanced_pid"
 path = "examples/advanced_pid.rs"
+
+[[bench]]
+name = "fixed_pid"
+harness = false
 
 [profile.release]
 lto = true

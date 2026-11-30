@@ -398,13 +398,11 @@ impl PidController {
             self.previous_measurement = measurement;
             self.filtered_derivative_rate = 0.0 as Float;
             self.initialized = true;
-        } else {
-            if !self.manual_output_pending {
-                self.manual_output = self.last_output;
-            }
-            self.manual_output_pending = false;
+        } else if !self.manual_output_pending {
+            self.manual_output = self.last_output;
         }
 
+        self.manual_output_pending = false;
         self.mode = mode;
         Ok(())
     }

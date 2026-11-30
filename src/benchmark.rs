@@ -24,12 +24,18 @@ where
     C: FnMut() -> u64,
 {
     let start = read_cycles();
-    for _ in 0..iterations { operation(); }
+    for _ in 0..iterations {
+        operation();
+    }
     let end = read_cycles();
     let elapsed = end.wrapping_sub(start);
     BenchmarkResult {
         iterations,
         total_cycles: elapsed,
-        cycles_per_update: if iterations == 0 { 0 } else { elapsed / iterations as u64 },
+        cycles_per_update: if iterations == 0 {
+            0
+        } else {
+            elapsed / iterations as u64
+        },
     }
 }

@@ -7,19 +7,20 @@
 A `no_std`, allocation-free PID controller for embedded Rust, with floating-point
 and checked fixed-point implementations.
 
-## Features
+## Version 0.7 features
 
 - `no_std`; no heap allocation and no unsafe code.
 - `f64` by default, or `f32` using a feature.
-- Checked Q16.16 and Q32.32 fixed-point arithmetic and PID control.
-- Fixed-point output saturation, conditional anti-windup, and checked updates.
+- Both controllers provide output saturation, independent integral limits,
+  conditional and back-calculation anti-windup, derivative filtering,
+  manual/automatic modes, and diagnostic snapshots.
+- Q16.16 and Q32.32 fixed-point arithmetic reports overflow and division by zero.
+- Failed fixed-point updates leave controller state unchanged.
 - Target-side cycle-measurement helper using a caller-provided counter.
 - Floating-point controller:
-  - Derivative on measurement and optional first-order low-pass filtering.
-  - Conditional integration or back-calculation anti-windup.
-  - Output saturation and optional setpoint and output rate limits.
-  - Manual/automatic modes with bumpless transfer where possible.
-  - Feedforward, runtime gain tuning, and diagnostic snapshots.
+  - Optional setpoint ramping and output slew-rate limiting.
+  - Feedforward and runtime gain tuning.
+- Derivative on measurement to avoid a setpoint derivative kick.
 - Caller-supplied `dt`; no dependency on a hardware timer.
 
 ## Installation
@@ -51,6 +52,8 @@ use pidfrees::{AntiWindup, PidConfig, PidController};
 fn main() -> Result<(), pidfrees::PidError> {
     let config = PidConfig::new(2.0, 0.5, 0.1, 0.0, 100.0)
         .with_derivative_filter(0.02)
+        .with_integral_limits(-50.0, 50.0)
+        .expect("valid integral limits")
         .with_setpoint_rate_limit(10.0)
         .with_output_slew_rate(25.0)
         .with_anti_windup(AntiWindup::BackCalculation { gain: 2.0 });
@@ -85,9 +88,13 @@ fn main() -> Result<(), pidfrees::PidError> {
 }
 ```
 
-The transfer is bumpless only within the configured integral/output limits and
-subject to output slew-rate limiting. The application must provide a current,
-finite measurement at each mode transition.
+The transfer is bumpless only where the configured integral limits can match
+the last output. The next update can change the output through integration,
+setpoint ramping, measurement changes, or output slew-rate limiting. The
+application must provide a current, finite measurement at each transition.
+
+On entry to manual mode, the last output is retained unless a manual command
+was set in automatic mode. A preselected command is used on the next transition.
 
 ## Timing and units
 
@@ -98,17 +105,20 @@ loop cadence and pass the measured elapsed time when timing jitter matters.
 ## Anti-windup
 
 - `AntiWindup::Conditional`: freezes integration when the output is constrained
-  and the error would drive it further into the constraint.
+  and the integral change would drive it further into the constraint.
 - `AntiWindup::BackCalculation { gain }`: tracks the difference between the
   applied and requested output. The gain is expressed in inverse seconds.
 
-The integral contribution is also bounded by the configured output limits.
-This is a pragmatic default; applications with unusual actuator bias or
-asymmetric integral authority may need a separately configurable integral limit.
+Integral limits default to the output limits. Configure them independently
+with `PidConfig::with_integral_limits` or `FixedPid::set_integral_limits`.
+For fixed-point back-calculation, use `FixedAntiWindup::BackCalculation` with
+`FixedPid::set_anti_windup`.
 
 ## Floating-point validation and error handling
 
-Construction validates gains, limits, filter parameters, and rate limits.
+`with_integral_limits` returns `IntegralLimitsError` for non-finite or
+inverted limits. Controller construction validates gains, output limits,
+filter parameters, and rate limits.
 Runtime methods reject non-finite values. `update` returns `PidError` for
 non-finite samples or invalid time steps; it does not silently substitute a
 zero control output.
@@ -123,7 +133,7 @@ zero control output.
 ## Fixed-point PID
 
 ```rust
-use pidfrees::{FixedPid, FixedPidConfig, FixedPidError, Q16_16};
+use pidfrees::{FixedAntiWindup, FixedPid, FixedPidConfig, FixedPidError, Q16_16};
 
 fn main() -> Result<(), FixedPidError> {
     let config = FixedPidConfig::new(
@@ -134,6 +144,12 @@ fn main() -> Result<(), FixedPidError> {
         Q16_16::from_num(100)?,
     )?;
     let mut pid = FixedPid::new(config);
+    pid.set_integral_limits(Q16_16::from_num(-50)?, Q16_16::from_num(50)?)
+        .expect("valid integral limits");
+    pid.set_derivative_filter(Q16_16::from_ratio(1, 10)?)
+        .expect("valid filter time");
+    pid.set_anti_windup(FixedAntiWindup::BackCalculation { gain: Q16_16::ONE })
+        .expect("valid tracking gain");
     pid.set_target(Q16_16::from_num(30)?);
     let dt = Q16_16::from_ratio(1, 100)?;
     let output = pid.update(Q16_16::from_num(12)?, dt)?;
@@ -145,6 +161,11 @@ fn main() -> Result<(), FixedPidError> {
 Replace `Q16_16` with `Q32_32` for a wider integer range and more fractional
 precision. For checked arithmetic methods such as `checked_add`, bring the
 `Fixed` trait into scope.
+
+`FixedPid::set_mode` and `FixedPid::set_manual_output` provide the same manual
+and automatic modes; transfer accuracy is limited by quantization and integral
+bounds. Optional fixed-point configuration methods return
+`FixedPidConfigError` when their parameters are invalid.
 
 ## Fixed-point overflow policy
 
@@ -174,6 +195,7 @@ cargo test --no-default-features --features f32
 cargo check --no-default-features --features f32
 cargo check --no-default-features --features f64
 cargo clippy --all-targets -- -D warnings
+cargo clippy --all-targets --no-default-features --features f32 -- -D warnings
 cargo fmt --all -- --check
 ```
 

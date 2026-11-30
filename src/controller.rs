@@ -1,10 +1,10 @@
-use crate::{Float, PidError};
+use crate::{Float, IntegralLimitsError, PidError};
 
 /// Integral anti-windup strategy.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum AntiWindup {
     /// Freeze integration when the requested output is constrained and the
-    /// error would drive the controller farther into that constraint.
+    /// integral change would drive it farther into that constraint.
     Conditional,
     /// Correct the integrator using the difference between the requested and
     /// actually applied output.
@@ -31,6 +31,9 @@ pub struct PidConfig {
     kd: Float,
     output_min: Float,
     output_max: Float,
+    integral_min: Float,
+    integral_max: Float,
+    integral_limits_explicit: bool,
     derivative_filter_time: Float,
     setpoint_rate_limit: Option<Float>,
     output_slew_rate: Option<Float>,
@@ -52,6 +55,9 @@ impl PidConfig {
             kd,
             output_min,
             output_max,
+            integral_min: output_min,
+            integral_max: output_max,
+            integral_limits_explicit: false,
             derivative_filter_time: 0.0,
             setpoint_rate_limit: None,
             output_slew_rate: None,
@@ -64,6 +70,25 @@ impl PidConfig {
     pub fn with_derivative_filter(mut self, time_constant: Float) -> Self {
         self.derivative_filter_time = time_constant;
         self
+    }
+
+    /// Set independent integral contribution limits. By default, the output
+    /// limits are used. Equal limits fix the integral at a constant value.
+    pub fn with_integral_limits(
+        mut self,
+        min: Float,
+        max: Float,
+    ) -> Result<Self, IntegralLimitsError> {
+        if !min.is_finite() || !max.is_finite() {
+            return Err(IntegralLimitsError::NonFinite);
+        }
+        if min > max {
+            return Err(IntegralLimitsError::InvalidOrder);
+        }
+        self.integral_min = min;
+        self.integral_max = max;
+        self.integral_limits_explicit = true;
+        Ok(self)
     }
 
     /// Limit the rate of change of the internal setpoint, in setpoint units
@@ -92,6 +117,8 @@ impl PidConfig {
             || !self.kd.is_finite()
             || !self.output_min.is_finite()
             || !self.output_max.is_finite()
+            || !self.integral_min.is_finite()
+            || !self.integral_max.is_finite()
             || !self.derivative_filter_time.is_finite()
         {
             return Err(PidError::NonFinite);
@@ -176,7 +203,11 @@ impl PidController {
             config,
             target: zero,
             ramped_setpoint: zero,
-            integral: zero,
+            integral: if config.integral_limits_explicit {
+                zero.clamp(config.integral_min, config.integral_max)
+            } else {
+                zero
+            },
             previous_measurement: zero,
             filtered_derivative_rate: zero,
             feedforward: zero,
@@ -218,15 +249,22 @@ impl PidController {
         }
 
         let first_sample = !self.initialized;
-        let raw_derivative_rate = if first_sample {
+        let raw_derivative_rate = if first_sample || self.mode == ControlMode::Manual {
             0.0 as Float
         } else {
             -(measurement - self.previous_measurement) / dt
         };
 
-        let derivative_rate = if self.config.derivative_filter_time > 0.0 {
+        let derivative_rate = if self.mode == ControlMode::Manual {
+            0.0
+        } else if self.config.derivative_filter_time > 0.0 {
             let tau = self.config.derivative_filter_time;
-            let alpha = tau / (tau + dt);
+            let alpha = if tau > dt {
+                1.0 / (1.0 + dt / tau)
+            } else {
+                let ratio = tau / dt;
+                ratio / (1.0 + ratio)
+            };
             alpha * self.filtered_derivative_rate + (1.0 - alpha) * raw_derivative_rate
         } else {
             raw_derivative_rate
@@ -238,23 +276,37 @@ impl PidController {
 
         let (p, d, requested, applied, next_integral) = match self.mode {
             ControlMode::Manual => {
-                let requested = self.manual_output.clamp(self.config.output_min, self.config.output_max);
-                let applied = self.apply_slew_limit(requested, dt);
-                (0.0 as Float, 0.0 as Float, requested, applied, self.integral)
+                let requested = self.manual_output;
+                let applied = self.apply_output_limits(requested, dt);
+                (
+                    0.0 as Float,
+                    0.0 as Float,
+                    requested,
+                    applied,
+                    self.integral,
+                )
             }
             ControlMode::Automatic => {
                 let error = next_ramped - measurement;
                 let p = self.config.kp * error;
                 let d = self.config.kd * derivative_rate;
-                let candidate_integral = self.integral + self.config.ki * error * dt;
+                let integral_change = self.config.ki * error * dt;
+                let candidate_integral = self.integral + integral_change;
                 let requested_candidate = p + candidate_integral + d + self.feedforward;
-                let saturated_candidate = requested_candidate.clamp(self.config.output_min, self.config.output_max);
-                let applied_candidate = self.apply_slew_limit(saturated_candidate, dt);
+                if !error.is_finite()
+                    || !candidate_integral.is_finite()
+                    || !requested_candidate.is_finite()
+                {
+                    return Err(PidError::NonFinite);
+                }
+                let applied_candidate = self.apply_output_limits(requested_candidate, dt);
 
                 let integral = match self.config.anti_windup {
                     AntiWindup::Conditional => {
-                        let constrained_high = requested_candidate > applied_candidate && error > 0.0;
-                        let constrained_low = requested_candidate < applied_candidate && error < 0.0;
+                        let constrained_high =
+                            requested_candidate > applied_candidate && integral_change > 0.0;
+                        let constrained_low =
+                            requested_candidate < applied_candidate && integral_change < 0.0;
                         if constrained_high || constrained_low {
                             self.integral
                         } else {
@@ -264,12 +316,14 @@ impl PidController {
                     AntiWindup::BackCalculation { gain } => {
                         candidate_integral + gain * (applied_candidate - requested_candidate) * dt
                     }
+                };
+                if !integral.is_finite() {
+                    return Err(PidError::NonFinite);
                 }
-                .clamp(self.config.output_min, self.config.output_max);
+                let integral = integral.clamp(self.config.integral_min, self.config.integral_max);
 
-                let requested = (p + integral + d + self.feedforward)
-                    .clamp(self.config.output_min, self.config.output_max);
-                let applied = self.apply_slew_limit(requested, dt);
+                let requested = p + integral + d + self.feedforward;
+                let applied = self.apply_output_limits(requested, dt);
                 (p, d, requested, applied, integral)
             }
         };
@@ -316,7 +370,8 @@ impl PidController {
         }
     }
 
-    fn apply_slew_limit(&self, requested: Float, dt: Float) -> Float {
+    fn apply_output_limits(&self, requested: Float, dt: Float) -> Float {
+        let requested = requested.clamp(self.config.output_min, self.config.output_max);
         let Some(rate) = self.config.output_slew_rate else {
             return requested;
         };
@@ -394,7 +449,8 @@ impl PidController {
             if !p.is_finite() || !seeded_integral.is_finite() {
                 return Err(PidError::NonFinite);
             }
-            self.integral = seeded_integral.clamp(self.config.output_min, self.config.output_max);
+            self.integral =
+                seeded_integral.clamp(self.config.integral_min, self.config.integral_max);
             self.previous_measurement = measurement;
             self.filtered_derivative_rate = 0.0 as Float;
             self.initialized = true;
@@ -447,12 +503,12 @@ impl PidController {
         self.feedforward
     }
 
-    /// Set the integral contribution, clamped to output limits.
+    /// Set the integral contribution, clamped to the configured integral limits.
     pub fn set_integral(&mut self, value: Float) -> Result<(), PidError> {
         if !value.is_finite() {
             return Err(PidError::NonFinite);
         }
-        self.integral = value.clamp(self.config.output_min, self.config.output_max);
+        self.integral = value.clamp(self.config.integral_min, self.config.integral_max);
         Ok(())
     }
 
@@ -479,7 +535,11 @@ impl PidController {
         } else {
             zero
         };
-        self.integral = zero;
+        self.integral = if self.config.integral_limits_explicit {
+            zero.clamp(self.config.integral_min, self.config.integral_max)
+        } else {
+            zero
+        };
         self.previous_measurement = zero;
         self.filtered_derivative_rate = zero;
         self.feedforward = zero;

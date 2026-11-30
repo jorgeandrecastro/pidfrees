@@ -35,14 +35,15 @@ pub type Float = f32;
 #[cfg(feature = "f64")]
 pub type Float = f64;
 
+pub mod benchmark;
 mod controller;
 mod error;
 mod fixed;
 mod fixed_controller;
-pub mod benchmark;
-
 
 pub use controller::{AntiWindup, ControlMode, PidConfig, PidController, PidSnapshot};
-pub use error::PidError;
+pub use error::{IntegralLimitsError, PidError};
 pub use fixed::{Fixed, FixedError, Q16_16, Q32_32};
-pub use fixed_controller::{FixedPid, FixedPidConfig, FixedPidError, FixedPidSnapshot};
+pub use fixed_controller::{
+    FixedAntiWindup, FixedPid, FixedPidConfig, FixedPidConfigError, FixedPidError, FixedPidSnapshot,
+};

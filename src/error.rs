@@ -14,3 +14,12 @@ pub enum PidError {
     /// The time step must be finite and strictly positive.
     InvalidTimeStep,
 }
+
+/// Errors when configuring independent floating-point integral limits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IntegralLimitsError {
+    /// An integral limit was NaN or infinite.
+    NonFinite,
+    /// The lower integral limit exceeds the upper limit.
+    InvalidOrder,
+}

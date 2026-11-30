@@ -7,7 +7,8 @@ fn main() {
         Q16_16::from_ratio(1, 100).unwrap(),
         Q16_16::ZERO,
         Q16_16::from_num(100).unwrap(),
-    ).unwrap();
+    )
+    .unwrap();
 
     let mut pid = FixedPid::new(config);
     pid.set_target(Q16_16::from_num(40).unwrap());
@@ -16,8 +17,11 @@ fn main() {
 
     for _ in 0..1_000 {
         let actuator = pid.update(measurement, dt).unwrap();
-        let delta = actuator.checked_sub(measurement).unwrap()
-            .checked_mul(Q16_16::from_ratio(1, 20).unwrap()).unwrap();
+        let delta = actuator
+            .checked_sub(measurement)
+            .unwrap()
+            .checked_mul(Q16_16::from_ratio(1, 20).unwrap())
+            .unwrap();
         measurement = measurement.checked_add(delta).unwrap();
     }
     println!("final measurement: {}", measurement.to_f64());

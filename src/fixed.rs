@@ -43,12 +43,22 @@ pub trait Fixed: Copy + PartialEq + PartialOrd {
 
     /// Clamp a value between inclusive bounds.
     fn clamp(self, min: Self, max: Self) -> Self {
-        if self < min { min } else if self > max { max } else { self }
+        if self < min {
+            min
+        } else if self > max {
+            max
+        } else {
+            self
+        }
     }
 
     /// Return absolute value, reporting overflow for the signed minimum.
     fn checked_abs(self) -> Result<Self, FixedError> {
-        if self < Self::ZERO { Self::ZERO.checked_sub(self) } else { Ok(self) }
+        if self < Self::ZERO {
+            Self::ZERO.checked_sub(self)
+        } else {
+            Ok(self)
+        }
     }
 }
 
@@ -66,9 +76,13 @@ impl Q16_16 {
     /// Fixed-point one.
     pub const ONE: Self = Self(1 << 16);
     /// Construct from raw Q16.16 bits.
-    pub const fn from_bits(bits: i32) -> Self { Self(bits) }
+    pub const fn from_bits(bits: i32) -> Self {
+        Self(bits)
+    }
     /// Return raw Q16.16 bits.
-    pub const fn to_bits(self) -> i32 { self.0 }
+    pub const fn to_bits(self) -> i32 {
+        self.0
+    }
     /// Convert an integer to Q16.16 with overflow checking.
     pub fn from_num(value: i32) -> Result<Self, FixedError> {
         <Self as Fixed>::from_num(value as i64)
@@ -78,7 +92,9 @@ impl Q16_16 {
         <Self as Fixed>::from_ratio(numerator as i64, denominator as i64)
     }
     /// Convert to `f64` for diagnostics.
-    pub fn to_f64(self) -> f64 { self.0 as f64 / Self::SCALE as f64 }
+    pub fn to_f64(self) -> f64 {
+        self.0 as f64 / Self::SCALE as f64
+    }
 }
 
 impl Fixed for Q16_16 {
@@ -88,32 +104,58 @@ impl Fixed for Q16_16 {
 
     fn from_num(value: i64) -> Result<Self, FixedError> {
         let raw = (value as i128) * (1_i128 << 16);
-        i32::try_from(raw).map(Self).map_err(|_| FixedError::Overflow)
+        i32::try_from(raw)
+            .map(Self)
+            .map_err(|_| FixedError::Overflow)
     }
     fn from_ratio(n: i64, d: i64) -> Result<Self, FixedError> {
-        if d == 0 { return Err(FixedError::DivisionByZero); }
+        if d == 0 {
+            return Err(FixedError::DivisionByZero);
+        }
         let raw = ((n as i128) << 16) / d as i128;
-        i32::try_from(raw).map(Self).map_err(|_| FixedError::Overflow)
+        i32::try_from(raw)
+            .map(Self)
+            .map_err(|_| FixedError::Overflow)
     }
-    fn to_bits(self) -> i64 { self.0 as i64 }
-    fn to_f64(self) -> f64 { self.to_f64() }
+    fn to_bits(self) -> i64 {
+        self.0 as i64
+    }
+    fn to_f64(self) -> f64 {
+        self.to_f64()
+    }
     fn checked_add(self, rhs: Self) -> Result<Self, FixedError> {
-        self.0.checked_add(rhs.0).map(Self).ok_or(FixedError::Overflow)
+        self.0
+            .checked_add(rhs.0)
+            .map(Self)
+            .ok_or(FixedError::Overflow)
     }
     fn checked_sub(self, rhs: Self) -> Result<Self, FixedError> {
-        self.0.checked_sub(rhs.0).map(Self).ok_or(FixedError::Overflow)
+        self.0
+            .checked_sub(rhs.0)
+            .map(Self)
+            .ok_or(FixedError::Overflow)
     }
     fn checked_mul(self, rhs: Self) -> Result<Self, FixedError> {
         let raw = ((self.0 as i64) * (rhs.0 as i64)) / Self::SCALE;
-        i32::try_from(raw).map(Self).map_err(|_| FixedError::Overflow)
+        i32::try_from(raw)
+            .map(Self)
+            .map_err(|_| FixedError::Overflow)
     }
     fn checked_div(self, rhs: Self) -> Result<Self, FixedError> {
-        if rhs.0 == 0 { return Err(FixedError::DivisionByZero); }
+        if rhs.0 == 0 {
+            return Err(FixedError::DivisionByZero);
+        }
         let raw = ((self.0 as i64) * Self::SCALE) / rhs.0 as i64;
-        i32::try_from(raw).map(Self).map_err(|_| FixedError::Overflow)
+        i32::try_from(raw)
+            .map(Self)
+            .map_err(|_| FixedError::Overflow)
     }
-    fn min_value() -> Self { Self(i32::MIN) }
-    fn max_value() -> Self { Self(i32::MAX) }
+    fn min_value() -> Self {
+        Self(i32::MIN)
+    }
+    fn max_value() -> Self {
+        Self(i32::MAX)
+    }
 }
 
 /// Signed Q32.32 fixed-point number backed by `i64`.
@@ -131,9 +173,13 @@ impl Q32_32 {
     /// Fixed-point one.
     pub const ONE: Self = Self(1_i64 << 32);
     /// Construct from raw Q32.32 bits.
-    pub const fn from_bits(bits: i64) -> Self { Self(bits) }
+    pub const fn from_bits(bits: i64) -> Self {
+        Self(bits)
+    }
     /// Return raw Q32.32 bits.
-    pub const fn to_bits(self) -> i64 { self.0 }
+    pub const fn to_bits(self) -> i64 {
+        self.0
+    }
     /// Convert an integer to Q32.32 with overflow checking.
     pub fn from_num(value: i64) -> Result<Self, FixedError> {
         <Self as Fixed>::from_num(value)
@@ -143,7 +189,9 @@ impl Q32_32 {
         <Self as Fixed>::from_ratio(numerator, denominator)
     }
     /// Convert to `f64` for diagnostics.
-    pub fn to_f64(self) -> f64 { self.0 as f64 / Self::SCALE as f64 }
+    pub fn to_f64(self) -> f64 {
+        self.0 as f64 / Self::SCALE as f64
+    }
 }
 
 impl Fixed for Q32_32 {
@@ -153,30 +201,56 @@ impl Fixed for Q32_32 {
 
     fn from_num(value: i64) -> Result<Self, FixedError> {
         let raw = (value as i128) * (1_i128 << 32);
-        i64::try_from(raw).map(Self).map_err(|_| FixedError::Overflow)
+        i64::try_from(raw)
+            .map(Self)
+            .map_err(|_| FixedError::Overflow)
     }
     fn from_ratio(n: i64, d: i64) -> Result<Self, FixedError> {
-        if d == 0 { return Err(FixedError::DivisionByZero); }
+        if d == 0 {
+            return Err(FixedError::DivisionByZero);
+        }
         let raw = ((n as i128) << 32) / d as i128;
-        i64::try_from(raw).map(Self).map_err(|_| FixedError::Overflow)
+        i64::try_from(raw)
+            .map(Self)
+            .map_err(|_| FixedError::Overflow)
     }
-    fn to_bits(self) -> i64 { self.0 }
-    fn to_f64(self) -> f64 { self.to_f64() }
+    fn to_bits(self) -> i64 {
+        self.0
+    }
+    fn to_f64(self) -> f64 {
+        self.to_f64()
+    }
     fn checked_add(self, rhs: Self) -> Result<Self, FixedError> {
-        self.0.checked_add(rhs.0).map(Self).ok_or(FixedError::Overflow)
+        self.0
+            .checked_add(rhs.0)
+            .map(Self)
+            .ok_or(FixedError::Overflow)
     }
     fn checked_sub(self, rhs: Self) -> Result<Self, FixedError> {
-        self.0.checked_sub(rhs.0).map(Self).ok_or(FixedError::Overflow)
+        self.0
+            .checked_sub(rhs.0)
+            .map(Self)
+            .ok_or(FixedError::Overflow)
     }
     fn checked_mul(self, rhs: Self) -> Result<Self, FixedError> {
         let raw = ((self.0 as i128) * (rhs.0 as i128)) / (1_i128 << 32);
-        i64::try_from(raw).map(Self).map_err(|_| FixedError::Overflow)
+        i64::try_from(raw)
+            .map(Self)
+            .map_err(|_| FixedError::Overflow)
     }
     fn checked_div(self, rhs: Self) -> Result<Self, FixedError> {
-        if rhs.0 == 0 { return Err(FixedError::DivisionByZero); }
+        if rhs.0 == 0 {
+            return Err(FixedError::DivisionByZero);
+        }
         let raw = ((self.0 as i128) * (1_i128 << 32)) / rhs.0 as i128;
-        i64::try_from(raw).map(Self).map_err(|_| FixedError::Overflow)
+        i64::try_from(raw)
+            .map(Self)
+            .map_err(|_| FixedError::Overflow)
     }
-    fn min_value() -> Self { Self(i64::MIN) }
-    fn max_value() -> Self { Self(i64::MAX) }
+    fn min_value() -> Self {
+        Self(i64::MIN)
+    }
+    fn max_value() -> Self {
+        Self(i64::MAX)
+    }
 }

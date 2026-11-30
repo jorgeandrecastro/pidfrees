@@ -1,8 +1,8 @@
 use pidfrees::{AntiWindup, Float, PidConfig, PidController, PidError};
 
 fn controller() -> PidController {
-    PidController::new(PidConfig::new(1.0, 0.2, 0.05, -10.0, 10.0)
-        .with_derivative_filter(0.01)).unwrap()
+    PidController::new(PidConfig::new(1.0, 0.2, 0.05, -10.0, 10.0).with_derivative_filter(0.01))
+        .unwrap()
 }
 
 #[test]
@@ -32,10 +32,14 @@ fn first_sample_has_no_derivative_kick() {
 
 #[test]
 fn conditional_anti_windup_stops_integrating_into_saturation() {
-    let mut pid = PidController::new(PidConfig::new(1.0, 10.0, 0.0, -1.0, 1.0)
-        .with_anti_windup(AntiWindup::Conditional)).unwrap();
+    let mut pid = PidController::new(
+        PidConfig::new(1.0, 10.0, 0.0, -1.0, 1.0).with_anti_windup(AntiWindup::Conditional),
+    )
+    .unwrap();
     pid.set_target(10.0).unwrap();
-    for _ in 0..100 { pid.update(0.0, 0.1).unwrap(); }
+    for _ in 0..100 {
+        pid.update(0.0, 0.1).unwrap();
+    }
     assert!(pid.integral() <= 1.0);
 }
 
@@ -53,8 +57,13 @@ fn reset_clears_state() {
 
 #[test]
 fn back_calculation_configuration_runs() {
-    let mut pid = PidController::new(PidConfig::new(2.0, 1.0, 0.0, -2.0, 2.0)
-        .with_anti_windup(AntiWindup::BackCalculation { gain: 3.0 })).unwrap();
+    let mut pid = PidController::new(
+        PidConfig::new(2.0, 1.0, 0.0, -2.0, 2.0)
+            .with_anti_windup(AntiWindup::BackCalculation { gain: 3.0 }),
+    )
+    .unwrap();
     pid.set_target(10.0).unwrap();
-    for _ in 0..20 { assert!(pid.update(0.0, 0.01).unwrap() <= 2.0); }
+    for _ in 0..20 {
+        assert!(pid.update(0.0, 0.01).unwrap() <= 2.0);
+    }
 }

@@ -1,25 +1,28 @@
 [package]
 name = "pidfrees"
-version = "0.4.0"
-edition = "2021"
-authors = ["Jorge Andre Castro <georgeandrec@gmail.com>"]
+version = "0.5.0"
+edition = "2024"
+description = "A no_std PID controller for embedded systems with anti-windup, derivative filtering, and feedforward"
 license = "MIT OR Apache-2.0"
-description = "A robust PID controller implementation for no_std environments, protected by GPL."
-repository = "https://github.com/jorgeandrecastro/pidfrees" 
+readme = "README.md"
+repository = "https://github.com/jorgeandrecastro/pidfrees"
+keywords = ["no-std", "embedded", "pid", "control", "riscv"]
+categories = ["embedded", "no-std"]
 documentation = "https://docs.rs/pidfrees"
-readme = "Readme.md"
-
-
-
-[profile.release]
-opt-level = 3    # Optimize for max speed
-lto = true          # Link Time Optimization
-codegen-units = 1   # Maximizes optimization at the expense of compilation time
-panic = "abort"     # Removes heavy error messages in case of a crash
-strip = true        # Removes all debug symbols (makes reverse engineering impossible)
-
 
 [features]
-# By default, keep the current behavior to avoid breaking existing users
-default = [] 
-f32 = [] # The magic option for the RP2350
+default = ["f64"]
+f32 = []
+f64 = []
+
+[lib]
+path = "src/lib.rs"
+
+[[example]]
+name = "basic"
+path = "examples/basic.rs"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"

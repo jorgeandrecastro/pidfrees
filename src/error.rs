@@ -3,12 +3,14 @@
 pub enum PidError {
     /// A supplied value was NaN or infinite.
     NonFinite,
-    /// The lower output limit is greater than or equal to the upper limit.
+    /// The lower output limit must be strictly lower than the upper limit.
     InvalidOutputLimits,
-    /// The derivative filter time constant is negative.
+    /// The derivative filter time constant must be non-negative.
     InvalidFilterTime,
-    /// The back-calculation gain is negative.
+    /// A configured rate limit must be strictly positive.
+    InvalidRateLimit,
+    /// The back-calculation gain must be non-negative.
     InvalidAntiWindupGain,
-    /// The time step must be strictly positive.
+    /// The time step must be finite and strictly positive.
     InvalidTimeStep,
 }
